@@ -173,3 +173,30 @@ and `then 2`; the continuation's `await undefined` costs one more tick, so
 
 Only then do the timers run, each followed by its own microtask drain —
 `timeout 1: microtask` before `timeout 2`, as scenario 09 taught.
+
+## 13 — Frames have a guest list (web only)
+
+```
+sync → microtask → raf a → raf a: microtask → raf b → next frame
+```
+
+`requestAnimationFrame` callbacks are batched: every callback registered
+before a frame runs in that frame, in registration order. A frame is still a
+macrotask-like slot, so the script and all pending microtasks finish first —
+and the microtask queue drains after **each** rAF callback, which is why
+`raf a: microtask` beats `raf b`. A rAF registered *during* a frame
+(`next frame`) waits for the next one, exactly like nested timeouts wait for
+the next turn.
+
+## 14 — Ping-pong with a port (web only)
+
+```
+sync → promise → message 1 → message 1: microtask → message 2
+```
+
+A posted message is delivered as a macrotask: it queues behind the running
+script and loses to every pending microtask (`promise`). Each delivery is its
+own task with a full microtask drain after it — `message 1: microtask` runs
+before `message 2` arrives, even though the second `postMessage` happened
+before that microtask was queued. Scenario 09's rule, wearing a different
+task source.

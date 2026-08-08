@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { runScenario } from './harness.ts';
 import { scenarios, scenariosFor } from './scenarios.ts';
+import { runSimulation } from './sim/engine.ts';
+import { simScripts } from './sim/sim-scripts.ts';
 
 describe('scenario registry', () => {
   it('has unique ids', () => {
@@ -28,6 +31,31 @@ describe('scenario registry', () => {
     expect(nodeIds).not.toContain('13-animation-frames');
     expect(nodeIds).not.toContain('14-message-channel');
     expect(nodeIds).toContain('11-node-next-tick');
+  });
+
+  it('keeps every label bank alphabetized', () => {
+    for (const scenario of scenarios) {
+      expect(scenario.labels).toEqual([...scenario.labels].sort());
+    }
+  });
+
+  it('includes every label that actually runs in the label bank', async () => {
+    for (const scenario of scenariosFor('browser')) {
+      const { logs } = runSimulation(simScripts[scenario.id]);
+      for (const label of logs) {
+        expect(scenario.labels, `${scenario.id} bank is missing '${label}'`).toContain(label);
+      }
+    }
+
+    // Node-only scenarios have no sim script; check against real execution.
+    const nextTick = scenarios.find((scenario) => scenario.id === '11-node-next-tick');
+    expect(nextTick).toBeDefined();
+    if (nextTick !== undefined) {
+      const events = await runScenario(nextTick.run);
+      for (const label of events) {
+        expect(nextTick.labels).toContain(label);
+      }
+    }
   });
 
   it('preserves registry order when filtering', () => {

@@ -1,11 +1,38 @@
 # Event Loop Ordering Challenge
 
-Twelve puzzles about *when things run*. Each scenario in [`scenarios.ts`](./scenarios.ts)
+Fourteen puzzles about *when things run*. Each scenario in [`scenarios.ts`](./scenarios.ts)
 schedules work using promises, `setTimeout`, `queueMicrotask`, `async`/`await`,
-thenables, rejections, and `process.nextTick`. Your job: predict the **exact
-order** the `log(...)` calls fire — before running anything.
+thenables, rejections, `process.nextTick`, `requestAnimationFrame`, and
+`MessageChannel`. Your job: predict the **exact order** the `log(...)` calls
+fire — before running anything.
 
-## How to play
+There are two ways to play:
+
+## The web app (recommended)
+
+```
+pnpm dev
+```
+
+Pick a scenario, click labels into your predicted order, and **Run & grade** —
+the scenario executes live in your browser, which is the referee. Wrong
+answers tell you where you diverged, never what actually ran. Solving a
+scenario (or surrendering to the spoiler button) unlocks:
+
+- a **queue visualizer** that steps through the run with the microtask,
+  timer, rAF, and message queues laid out — including the promise reaction
+  jobs and thenable-adoption jobs the engine normally hides;
+- the **written solution** with the actual order.
+
+Progress is saved in localStorage. Browser-only scenarios
+(`requestAnimationFrame`, `MessageChannel`) appear here; the Node-only
+`process.nextTick` scenario does not.
+
+The visualizer is driven by a small spec-faithful simulator
+([`sim/engine.ts`](./sim/engine.ts)); `sim/parity.test.ts` asserts its
+simulated order matches real execution for every scenario it renders.
+
+## The Node game
 
 1. Read a scenario's `run` body in [`scenarios.ts`](./scenarios.ts). Trace it on
    paper; keep a literal FIFO list for the microtask queue and another for the

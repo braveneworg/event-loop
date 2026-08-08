@@ -16,6 +16,11 @@ export interface EventLoopScenario {
   readonly title: string;
   /** Where this scenario can actually execute. */
   readonly environments: readonly RuntimeEnvironment[];
+  /**
+   * Alphabetized label bank shown to the player. Lists every label appearing
+   * in the code — which is not a promise that every one actually runs.
+   */
+  readonly labels: readonly string[];
   /** Shown when your prediction is wrong. Names the concept, not the answer. */
   readonly hint: string;
   /** Display mirror of `run` (plain JS, minus harness plumbing) for the web UI. */
@@ -27,6 +32,7 @@ export const scenarios = [
   {
     id: '01-sync-then-timeout',
     title: 'The classic four',
+    labels: ['promise', 'script end', 'script start', 'timeout'],
     environments: ['node', 'browser'],
     hint: 'Synchronous code runs to completion before any queue is touched, and the microtask queue always beats the macrotask queue.',
     code: `log('script start');
@@ -57,6 +63,7 @@ log('script end');`,
   {
     id: '02-promise-executor',
     title: 'Executors are eager',
+    labels: ['after', 'before', 'executor', 'microtask', 'then'],
     environments: ['node', 'browser'],
     hint: 'The promise constructor runs its executor synchronously. A .then attached to an already-settled promise enqueues its reaction at attach time.',
     code: `log('before');
@@ -93,6 +100,7 @@ log('after');`,
   {
     id: '03-microtask-fifo',
     title: 'One queue, two APIs',
+    labels: ['microtask 1', 'microtask 2', 'sync', 'then 1', 'then 2'],
     environments: ['node', 'browser'],
     hint: 'queueMicrotask callbacks and promise reactions share a single FIFO microtask queue.',
     code: `queueMicrotask(() => {
@@ -135,6 +143,7 @@ log('sync');`,
   {
     id: '04-two-chains',
     title: 'Chains take turns',
+    labels: ['a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'sync'],
     environments: ['node', 'browser'],
     hint: 'Each .then link costs one microtask tick — a chain does not run to completion in one go.',
     code: `Promise.resolve()
@@ -177,6 +186,14 @@ log('sync');`,
   {
     id: '05-async-await',
     title: 'await is just .then',
+    labels: [
+      'first: after await',
+      'first: before await',
+      'script end',
+      'second: after await',
+      'second: before await',
+      'then',
+    ],
     environments: ['node', 'browser'],
     hint: 'An async function runs synchronously until its first await; the rest is scheduled as a microtask continuation.',
     code: `const first = async () => {
@@ -225,6 +242,7 @@ log('script end');`,
   {
     id: '06-return-promise',
     title: 'The two-tick tax',
+    labels: ['a1', 'a2', 'b1', 'b2', 'b3', 'b4', 'b5'],
     environments: ['node', 'browser'],
     hint: 'Resolving a promise with another promise is not free — adopting its state costs extra microtask ticks.',
     code: `Promise.resolve()
@@ -271,6 +289,15 @@ Promise.resolve()
   {
     id: '07-reject-catch-finally',
     title: 'Rejections ride the same rails',
+    labels: [
+      'reject: catch',
+      'reject: finally',
+      'reject: then',
+      'resolve 1',
+      'resolve 2',
+      'resolve 3',
+      'sync',
+    ],
     environments: ['node', 'browser'],
     hint: 'A .then link with no matching handler still consumes a microtask tick to pass the rejection along. Not every handler in the code runs.',
     code: `Promise.reject(new Error('boom'))
@@ -313,6 +340,14 @@ log('sync');`,
   {
     id: '08-thenable',
     title: 'Duck-typed promises',
+    labels: [
+      'chain 1',
+      'chain 2',
+      'chain 3',
+      'sync',
+      'thenable: resolved',
+      'thenable: then called',
+    ],
     environments: ['node', 'browser'],
     hint: 'Promise.resolve(thenable) does not call .then synchronously — a job is queued to do it, and the resolution lands another tick later.',
     code: `const thenable = {
@@ -361,6 +396,7 @@ log('sync');`,
   {
     id: '09-timeout-microtask-interleave',
     title: 'Draining between timers',
+    labels: ['promise', 'sync', 'timeout 1', 'timeout 1: microtask', 'timeout 2'],
     environments: ['node', 'browser'],
     hint: 'The microtask queue is drained completely after every macrotask callback — not once per event loop turn.',
     code: `setTimeout(() => {
@@ -401,6 +437,14 @@ log('sync');`,
   {
     id: '10-nested-scheduling',
     title: 'Nesting all the way down',
+    labels: [
+      'microtask: first',
+      'microtask: inner',
+      'microtask: outer',
+      'sync',
+      'timeout: inner',
+      'timeout: outer',
+    ],
     environments: ['node', 'browser'],
     hint: 'A microtask queued from a microtask runs in the same drain. A timeout scheduled from a timeout waits for the next turn.',
     code: `setTimeout(() => {
@@ -449,6 +493,7 @@ log('sync');`,
   {
     id: '11-node-next-tick',
     title: "Node's jump-the-queue lane",
+    labels: ['microtask', 'nextTick', 'nextTick: nested', 'promise', 'sync', 'timeout'],
     environments: ['node'],
     hint: 'process.nextTick has its own queue that drains completely, nested ticks included. But WHEN it drains depends on where you are standing: in a CommonJS script it beats promises, while code called from an async (ESM) context is already inside a microtask drain.',
     code: `setTimeout(() => {
@@ -497,6 +542,19 @@ log('sync');`,
   {
     id: '12-boss-fight',
     title: 'Everything everywhere all at once',
+    labels: [
+      'async: after thenable',
+      'async: end',
+      'async: start',
+      'executor',
+      'script end',
+      'then 1',
+      'then 1: microtask',
+      'then 2',
+      'timeout 1',
+      'timeout 1: microtask',
+      'timeout 2',
+    ],
     environments: ['node', 'browser'],
     hint: 'Track the microtask queue as a literal FIFO list on paper. Awaiting a thenable costs more than awaiting a plain value.',
     code: `const main = async () => {
@@ -585,6 +643,7 @@ log('script end');`,
   {
     id: '13-animation-frames',
     title: 'Frames have a guest list',
+    labels: ['microtask', 'next frame', 'raf a', 'raf a: microtask', 'raf b', 'sync'],
     environments: ['browser'],
     hint: 'requestAnimationFrame callbacks are batched per frame, and a frame is still a macrotask-like slot: microtasks drain after each callback, and a rAF registered during a frame waits for the next one.',
     code: `requestAnimationFrame(() => {
@@ -631,6 +690,7 @@ log('sync');`,
   {
     id: '14-message-channel',
     title: 'Ping-pong with a port',
+    labels: ['message 1', 'message 1: microtask', 'message 2', 'promise', 'sync'],
     environments: ['browser'],
     hint: 'A posted message is delivered as a macrotask: after all pending microtasks, one delivery at a time, with a full microtask drain between deliveries.',
     code: `const channel = new MessageChannel();
@@ -704,6 +764,7 @@ type ScenariosInEnv<Env extends RuntimeEnvironment> = InEnv<ScenarioEntry, Env>;
 
 export type NodeScenarioId = ScenariosInEnv<'node'>['id'];
 export type BrowserScenarioId = ScenariosInEnv<'browser'>['id'];
+export type BrowserScenario = ScenariosInEnv<'browser'>;
 
 /** Scenarios runnable in the given environment, in registry order. */
 export function scenariosFor<Env extends RuntimeEnvironment>(
