@@ -4,18 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project State
 
-This is a freshly initialized practice project (JavaScript event loop) with no source code, tests, or build tooling yet. `package.json` has no dependencies and no working scripts — the `test` script is the npm placeholder that exits with an error.
+This is a practice project (JavaScript event loop) written in TypeScript and tested with Vitest. Source files and their tests live in `src/` (tests alongside source as `*.test.ts`). The package is ESM (`"type": "module"`).
 
 ## Environment
 
 - **Node**: v24.18.0 (pinned in `.nvmrc` — run `nvm use` before working)
 - **Package manager**: pnpm 11.20.0 (pinned via the `packageManager` field; use `pnpm`, not npm or yarn)
 
-## Conventions Signaled by .gitignore
+## Commands
 
-The `.gitignore` anticipates tooling that is not set up yet; when adding it, follow these expectations:
+- `pnpm test` — run the Vitest suite once
+- `pnpm test:watch` — run Vitest in watch mode
+- `pnpm test:coverage` — run tests with V8 coverage (reports to `/coverage`, not committed)
+- `pnpm typecheck` — `tsc --noEmit` over `src/` and `vitest.config.ts`
 
-- **Vitest** is the intended test runner (`/coverage`, `/.vitest-reports`, `test-results.xml` are ignored)
-- Temporary `tsconfig.*.json` files generated during testing are ignored — TypeScript is expected
+## TypeScript Setup
+
+`tsconfig.json` is strict and emit-free — Vitest transforms tests, and Node 24 runs `.ts` files directly via type stripping. To keep that working:
+
+- `erasableSyntaxOnly` is on: no enums, namespaces, or parameter properties — use erasable syntax only
+- `allowImportingTsExtensions` is on: import local files with their `.ts` extension
+- `verbatimModuleSyntax` is on: use `import type` for type-only imports
+
+## Other Conventions
+
 - `/docs/architectural-diagrams/` is generated output (via `docs/architectural-diagrams/build-pdf.js`), kept local and never committed
 - `.claude/` is ignored except `.claude/settings.json`
