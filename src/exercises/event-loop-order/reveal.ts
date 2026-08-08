@@ -5,11 +5,11 @@
  * (See SOLUTIONS.md for the explanations behind each order.)
  */
 import { runScenario } from './harness.ts';
-import { scenarios } from './scenarios.ts';
+import { scenariosFor } from './scenarios.ts';
 
-console.log('=== SPOILERS: actual execution orders ===');
+console.log('=== SPOILERS: actual execution orders (Node scenarios) ===');
 
-for (const scenario of scenarios) {
+for (const scenario of scenariosFor('node')) {
   const events = await runScenario(scenario.run);
 
   console.log(`\n${scenario.id} — ${scenario.title}`);

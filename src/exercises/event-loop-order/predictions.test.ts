@@ -13,10 +13,10 @@ import {
   runScenario,
 } from './harness.ts';
 import { predictions } from './predictions.ts';
-import { scenarios } from './scenarios.ts';
+import { scenariosFor } from './scenarios.ts';
 
 describe('event loop ordering challenge', () => {
-  for (const scenario of scenarios) {
+  for (const scenario of scenariosFor('node')) {
     const predicted = predictions[scenario.id];
 
     it.skipIf(predicted.length === 0)(

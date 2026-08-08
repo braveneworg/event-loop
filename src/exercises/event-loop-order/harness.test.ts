@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   checkPrediction,
@@ -52,6 +52,33 @@ describe('runScenario', () => {
     });
 
     expect(events).toEqual(['timeout', 'microtask-from-timeout']);
+  });
+
+  describe('when requestAnimationFrame exists', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('waits for pending animation frame callbacks before settling', async () => {
+      // Shim rAF as a slow-ish timer: two quick quiet timeout turns would
+      // otherwise settle before the frame callback fires.
+      vi.stubGlobal(
+        'requestAnimationFrame',
+        (callback: (time: number) => void): number =>
+          setTimeout(() => {
+            callback(0);
+          }, 5) as unknown as number,
+      );
+
+      const events = await runScenario((log) => {
+        requestAnimationFrame(() => {
+          log('frame');
+        });
+        log('sync');
+      });
+
+      expect(events).toEqual(['sync', 'frame']);
+    });
   });
 
   it('throws when the scenario does not settle within maxTurns', async () => {

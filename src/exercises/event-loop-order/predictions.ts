@@ -13,9 +13,9 @@
  * Check yourself with `pnpm test`. Stuck? `pnpm reveal:event-loop` prints the
  * real orders, and SOLUTIONS.md explains them.
  */
-import type { ScenarioId } from './scenarios.ts';
+import type { NodeScenarioId } from './scenarios.ts';
 
-export const predictions: Record<ScenarioId, string[]> = {
+export const predictions: Record<NodeScenarioId, string[]> = {
   // 'promise' | 'script end' | 'script start' | 'timeout'
   '01-sync-then-timeout': [],
 

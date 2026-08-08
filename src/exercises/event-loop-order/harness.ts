@@ -28,10 +28,29 @@ const DEFAULT_MAX_TURNS = 50;
 /** How many consecutive quiet macrotask turns count as "settled". */
 const QUIET_TURNS_TO_SETTLE = 2;
 
-const nextMacrotaskTurn = async (): Promise<void> =>
-  new Promise((resolve) => {
+/**
+ * One settle-check turn: a 0 ms timeout, and — where rAF exists (browsers,
+ * DOM test environments) — an animation frame as well. Without the frame
+ * wait, a pending requestAnimationFrame callback (up to a frame away) could
+ * be missed by two quick quiet timeout turns.
+ */
+const nextMacrotaskTurn = async (): Promise<void> => {
+  const timer = new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
   });
+
+  if (typeof requestAnimationFrame === 'function') {
+    const frame = new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
+    });
+    await Promise.all([timer, frame]);
+    return;
+  }
+
+  await timer;
+};
 
 /**
  * Runs a scenario and returns every logged label in execution order.
