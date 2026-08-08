@@ -28,6 +28,9 @@ tsconfig.*.json
 # typescript
 *.tsbuildinfo
 
+# vite build output
+/dist
+
 /test-results/
 
 # generated architecture docs — kept locally, never committed
